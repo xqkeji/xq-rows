@@ -1,5 +1,0 @@
-// 控件的排版全部复用 Bootstrap 现有类，这里只补一条不依赖工具类的兜底：
-// 弹窗字段原型必须留在 DOM 里但不显示，页面漏写 d-none（或没引 Bootstrap CSS）时才不会把原型表单泼到页面上。
-.xq-rows-proto {
-    display: none;
-}

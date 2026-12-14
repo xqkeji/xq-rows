@@ -29,18 +29,14 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.mjs",
       "require": "./dist/index.cjs"
-    },
-    "./css/xq-rows.css": "./dist/css/xq-rows.css",
-    "./css/xq-rows.min.css": "./dist/css/xq-rows.min.css"
+    }
   },
   "scripts": {
     "dev": "vite",
     "html": "vite build",
-    "build": "npx unbuild && npm run convert && npm run min-js && npm run sass && npm run min-css && npx xq-banner",
+    "build": "npx unbuild && npm run convert && npm run min-js && npx xq-banner",
     "convert": "esbuild ./src/ts/index.ts --outfile=./dist/js/xq-rows.js --bundle",
     "min-js": "uglifyjs ./dist/js/xq-rows.js -m -o ./dist/js/xq-rows.min.js",
-    "sass": "sass ./src/scss/xq-rows.scss ./dist/css/xq-rows.css",
-    "min-css": "cleancss -o ./dist/css/xq-rows.min.css ./dist/css/xq-rows.css",
     "banner": "xq-banner html",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
@@ -61,7 +57,10 @@
     "sass": "^1.80.0",
     "unbuild": "^1.1.1",
     "esbuild": "^0.27.0",
-    "uglify-js": "^3.17.4",
-    "clean-css-cli": "^5.6.2"
+    "uglify-js": "^3.17.4"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

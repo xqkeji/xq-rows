@@ -60,6 +60,6 @@
 - 预览方式（二选一）：
   1. **开发预览（推荐）**：`npm run dev` 启动 Vite 开发服务器，默认地址 http://localhost:5173/ （具体端口以 `vite.config.mjs` 为准）。浏览器访问 http://localhost:5173/<页面路径> 即可看到已解析的完整页面，并支持热更新。
   2. **构建产物**：`npm run html` 把站点产出到仓库根 `html/` 目录，之后可直接打开 `html/index.html`（已是完整静态、无占位符的成品；`file://` 下样式、图标与 Bootstrap 交互均正常，仅站点自有的 module 脚本不执行）。
-- **本仓库同时是一个组件包**：`npm run build` 打的是库产物 `dist/`（`index.mjs` / `index.cjs` / `index.d.ts` / `js/xq-rows.js` + `.min.js` / `css/xq-rows.css` + `.min.css`），供其他工程 `import` 或用 `<script>` 直接引入；页面源码里的 `main.ts` 仍走 `src/ts/xq-rows.ts`，不依赖 `dist/`；`dist/` 已 gitignore 不入库，推 `v*` tag 由 GitHub Actions 重新 `npm run build` 后 `npm publish`（OIDC Trusted Publishing），细节见 README「发布」。
+- **本仓库同时是一个组件包**：`npm run build` 打的是库产物 `dist/`（`index.mjs` / `index.cjs` / `index.d.ts` / `js/xq-rows.js` + `.min.js`，本包不产出 CSS），供其他工程 `import` 或用 `<script>` 直接引入；页面源码里的 `main.ts` 仍走 `src/ts/xq-rows.ts`，不依赖 `dist/`；`dist/` 已 gitignore 不入库，推 `v*` tag 由 GitHub Actions 重新 `npm run build` 后 `npm publish`（OIDC Trusted Publishing），细节见 README「发布」；同一条 workflow 在 npm publish 之后还会把 dist/js 覆盖到 Composer 资源包 xqkeji/xq-res-rows 的 src/js 并推它的 main（需本仓库 secret RES_SYNC_PAT，只推 commit 不打 tag，res 侧版本由人工 tag 触发 Packagist）。
 - **AI 工具预览约定**：当 AI（WorkBuddy / Trae 等会读取本文件或其 `CLAUDE.md` 副本的工具）需要向用户展示某个页面时，**应提供 dev server URL（如 http://localhost:5173/<页面路径>）或 build 后的 `html/<页面>` 产物路径，而不要直接传 `src/` 下的源文件路径**——否则内置预览会被当作未解析源文件打开，呈现破页面。若 dev server 未启动，先执行 `npm run dev` 再提供 URL。
 - 生成器（`xq-template/index.js`）会把本仓库 `AGENTS.md` 与 `CLAUDE.md` 一并拷贝到新项目，因此以上约定对所有由本模板生成的项目自动生效。
