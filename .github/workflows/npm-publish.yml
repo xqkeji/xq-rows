@@ -1,0 +1,26 @@
+name: Node.js Package
+
+# 推送 v* tag 即发布：npm 走 OIDC Trusted Publishing（id-token: write），无需在仓库里存 token。
+# 需在 npmjs.com 的包设置里把本仓库 + 本文件名加为 Trusted Publisher。
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: 'https://registry.npmjs.org'
+      - run: npm install
+      # dist/ 已 gitignore，发布产物必须在 CI 里现算，保证 npm 上的包和 tag 内容对得上
+      - run: npm run build
+      - run: npm publish --access public

@@ -42,7 +42,7 @@ src/ts/rows-demo.ts            # 演示页专用：把隐藏域 JSON 和提交�
 src/ts/main.ts                 # 演示站入口（import bootstrap / bootstrap-icons 的 CSS、xq-util、bindRows、样式）
 src/scss/xq-rows.scss          # 组件自带样式（只一条兜底规则，见「产物与引入」）
 src/scss/style.scss            # 站点样式（Bootstrap 变量扩展、主题色）
-dist/                          # npm run build 的库产物（index.mjs/cjs/d.ts + js/ + css/）
+dist/                          # npm run build 的库产物（index.mjs/cjs/d.ts + js/ + css/，已 gitignore，发布时由 CI 重建）
 html/                          # npm run html 的演示站产物
 public/bootstrap/              # 构建期由 bootstrap-classic 插件拷入的 vendor JS（已 gitignore）
 build.config.ts                # unbuild 配置（entries: src/ts/index，emitCJS + 声明文件）
@@ -142,3 +142,19 @@ npm run dev      # 访问 /pages/rows/index.html
 
 演示页含两个实例：「部门负责人」（下拉列 + 预置 2 行数据）与「项目成员」（文本框列 + 自定义文案 + 空数据态），
 下方 `#rows-json` 面板实时显示隐藏域内容和「点提交后服务端会收到的字段」。
+
+## 发布
+
+推送 `v*` tag 即由 GitHub Actions 发布到 npm（`.github/workflows/npm-publish.yml`，OIDC Trusted Publishing，仓库里不存 token）：
+
+```bash
+npm version 0.1.2 --no-git-tag-version   # 只改 package.json / package-lock.json，不打本地 tag
+git add -A && git commit -m "chore: release 0.1.2"
+git tag v0.1.2
+git push origin main && git push origin v0.1.2    # 推 tag 即触发 CI：npm install → npm run build → npm publish
+```
+
+- **`dist/` 不入库**（已 gitignore）：CI 在发布前重新 `npm run build`，npm 上的包与 tag 内容一一对应；本地要拿产物就跑 `npm run build`。
+- 首次在 npm 上发这个包，需要在 npmjs.com 的包设置里把 `xqkeji/xq-rows` + `npm-publish.yml` 加为 **Trusted Publisher**，否则 CI 的 `npm publish` 会 401。
+- 发布后核对（registry 有几秒到几分钟的传播延迟，404 先等一等再判失败）：
+  `npm view xq-rows versions`、`npm view xq-rows dist-tags.latest`，再 `npm pack xq-rows@<版本>` 解开确认只含 `dist/**` + README / LICENSE / package.json。
