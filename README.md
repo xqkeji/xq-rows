@@ -1,0 +1,144 @@
+# xq-rows
+
+多行选择控件：一条数据字段装下整张表 —— 页面上是「只读小表格 + 弹窗编辑」，改的只有隐藏域里那份 JSON。
+
+工程同时是 **Vite 8 + xq 插件**的 HTML 原型站（由 `xq-template` 生成），用来开发和演示这个控件；
+`npm run build` 打组件库产物到 `dist/`，`npm run html` 打演示站产物到 `html/`。
+
+## 快速开始
+
+```bash
+npm install
+npm run dev      # 开发服务器，编辑 src/ 下的 HTML（页面位于 src/pages/...）
+npm run build    # 构建组件库到 dist/（mjs + cjs + d.ts + 浏览器 IIFE + css）
+npm run html     # 构建演示站到 html/
+```
+
+## 命令一览
+
+| 命令 | 说明 |
+| --- | --- |
+| `npm run dev` | 启动 Vite 开发服务器 |
+| `npm run build` | 构建组件库到 `dist/`（unbuild → esbuild → uglifyjs → sass → cleancss → xq-banner） |
+| `npm run html` | 构建全部 HTML 页面到 `html/` |
+| `npm run banner` | 给 `html/` 产物加版权信息头（xq-banner） |
+| `npm run convert` / `min-js` / `sass` / `min-css` | `build` 的分步，可单独跑 |
+| `npm run preview` | 预览构建产物 |
+| `npm run typecheck` | `tsc --noEmit` |
+
+## 目录结构
+
+```
+src/index.html                 # 首页
+src/pages/rows/index.html      # xq-rows 控件演示页（部门负责人 + 项目成员两个实例）
+src/pages/about/index.html     # 关于页
+src/pages/contact/index.html   # 联系页（新增页面加子目录即可）
+src/pages/components/          # Bootstrap 5 组件陈列（新页面优先模仿这里的写法）
+src/partials/header.html       # 公共头部
+src/partials/footer.html       # 公共底部
+src/ts/xq-rows.ts              # 控件本体（无样式依赖，只 import xq-confirm）
+src/ts/index.ts                # 库入口（导出 bindRows + 挂 window.xqRows 给 script 标签用法）
+src/ts/rows-demo.ts            # 演示页专用：把隐藏域 JSON 和提交内容显示出来
+src/ts/main.ts                 # 演示站入口（import bootstrap / bootstrap-icons 的 CSS、xq-util、bindRows、样式）
+src/scss/xq-rows.scss          # 组件自带样式（只一条兜底规则，见「产物与引入」）
+src/scss/style.scss            # 站点样式（Bootstrap 变量扩展、主题色）
+dist/                          # npm run build 的库产物（index.mjs/cjs/d.ts + js/ + css/）
+html/                          # npm run html 的演示站产物
+public/bootstrap/              # 构建期由 bootstrap-classic 插件拷入的 vendor JS（已 gitignore）
+build.config.ts                # unbuild 配置（entries: src/ts/index，emitCJS + 声明文件）
+vite.config.mjs                # xq 插件接线 + Bootstrap JS 注入 + file:// 兼容处理
+tsconfig.json                  # TypeScript 配置（src 下为 TS 入口）
+```
+
+> 页面内用 `<xq-include file="/partials/header.html">` 复用公共片段：
+> 路径以 `/` 开头时相对源码根 `src/`，即 `src/partials/header.html`。
+
+## 新增页面
+
+1. 在 `src/pages/` 下新建子目录与 `index.html`；
+2. 在 `vite.config.mjs` 的 `rollupOptions.input` 增加一条入口：
+   ```js
+   order: resolve(__dirname, 'src/pages/order/index.html'),
+   ```
+   `vite-plugin-xq-multi-input` 会自动纳入构建；
+3. 用 `<xq-include file="/partials/header.html"></xq-include>` 复用公共片段。
+
+## xq-rows 多行选择控件
+
+一条数据字段装下整张表：页面上是「只读小表格 + 弹窗」，用户改的只有隐藏域里那份 JSON。
+表单提交时服务端只收到一个字段（如 `leader='[{...}]'`），不会出现 `leader[0][uid]` 这类散字段。
+
+组件源码在 [src/ts/xq-rows.ts](file:///F:/docker/code/npm/xq-rows/src/ts/xq-rows.ts)，从
+`xq-admin-page` 逐行移植、逻辑未改；标记格式与后台 `/admin/dept/edit` 的「负责人」块一致
+（列宽、类名、字段顺序、`data-rows` 文案）。控件本身只需要 Bootstrap 已有类，不额外需要 CSS。
+
+### 用法
+
+在 `src/ts/main.ts` 里调用一次 `bindRows()` 即可（已在入口接好）：
+
+```ts
+import { bindRows } from './xq-rows'
+bindRows()
+```
+
+它只做两件事：挂一个 document 级点击委托 + 渲染页面上已有的 `.xq-rows` 容器。
+同一页多个实例互不干扰；页面上没有容器时只是白挂一个监听，不产生任何渲染。
+
+### 产物与引入
+
+`npm run build` 产出（版本号与版权头由 `xq-banner` 写入每个文件首部）：
+
+| 产物 | 用途 |
+| --- | --- |
+| `dist/index.mjs` + `dist/index.d.ts` | 打包器 / TS 工程 `import { bindRows } from 'xq-rows'`；`xq-confirm` 保持 external，和宿主共用同一份 |
+| `dist/index.cjs` | `require('xq-rows')` |
+| `dist/js/xq-rows.js` / `.min.js` | classic `<script>` 直接引入（已内联 `xq-util` + `xq-confirm`），挂全局 `window.xqRows`；宿主需自行准备 `window.bootstrap` |
+| `dist/css/xq-rows.css` / `.min.css` | 由 `src/scss/xq-rows.scss` 编译，只有一条 `.xq-rows-proto{display:none}` 兜底：漏写 Bootstrap 的 `d-none` 或没引 Bootstrap CSS 时，弹窗原型不会被泼在页面上 |
+
+`package.json` 的 `exports` 暴露 `.`（types/import/require）与 `./css/xq-rows.css`、`./css/xq-rows.min.css`，
+`dist/` 的深层路径不可直接引用；`files: ["dist"]`，`src/`、`html/` 不进包。
+
+无打包器的页面：
+
+```html
+<link rel="stylesheet" href="/vendor/xq-rows.min.css">
+<script src="/vendor/bootstrap.bundle.min.js"></script>
+<script src="/vendor/xq-rows.min.js"></script>
+<script>xqRows()</script>
+```
+
+### 标记契约
+
+| 标记 | 作用 |
+| --- | --- |
+| `.xq-rows` | 容器（脚本挂载点） |
+| `table.table.table-bordered.table-sm.align-middle` | 只读展示表格，排版全交 Bootstrap |
+| `thead th[field]` | 列顺序与数据键：`field` 即隐藏域 JSON 里的键；单元格标题取自这里 |
+| `.xq-rows-body` | 由脚本按隐藏域渲染，服务端只出空 `<tbody>`；每行末尾自动追加「操作」列 |
+| `.xq-rows-add` | 新增按钮，须在容器内 |
+| `.xq-rows-proto.d-none` | 弹窗字段原型；克隆进弹窗时剥掉 `disabled`，避免原型自身参与提交 |
+| `[data-key]` | 原型内每个字段的键；`select` 的 `option` 同时充当「值 → 文案」字典 |
+| `input[type=hidden]` | 唯一数据载体，`value` 是行数组 JSON，`data-rows` 是文案 JSON |
+
+`data-rows` 支持的键：`add` / `edit` / `rowEdit` / `del` / `none`，缺省用中文默认值
+（`添加` / `编辑` / `编辑` / `删除` / `暂无数据`）。表头的「操作」列由标记写死，脚本不读 `op`。
+
+### 数据与交互规则
+
+- 每行写入 `{键: 值, 键_text: 文案}`；下拉的文案取选中 `option` 的文本，文本框的文案等于自身。
+- 展示时优先用 `option` 字典，历史值不在候选里则回落到 `*_text`，再回落到原值。
+- 弹窗里首列（`thead` 第一个 `th[field]`）留空点确认不新增。
+- 新增时若首列与已有某行同值，**覆盖该行**而不是追加；编辑则在原位置替换。
+- 行内容为空数组时隐藏域写回 `""`，不写 `"[]"`。
+- 所有写入 `tbody` 的文本经过 `& < > "` 转义。
+
+### 演示页
+
+```bash
+npm run dev      # 访问 /pages/rows/index.html
+```
+
+> 本组件走 `type="module"` 脚本，`file://` 下会被浏览器按 CORS 拦掉不执行，预览必须起 dev server。
+
+演示页含两个实例：「部门负责人」（下拉列 + 预置 2 行数据）与「项目成员」（文本框列 + 自定义文案 + 空数据态），
+下方 `#rows-json` 面板实时显示隐藏域内容和「点提交后服务端会收到的字段」。

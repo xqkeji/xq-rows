@@ -1,0 +1,141 @@
+<xq-include file="/partials/header.html" title="多行选择 xq-rows · 示例" docClass=""></xq-include>
+
+  <main class="container py-4">
+    <div class="p-4 mb-4 bg-light rounded-3">
+      <h1 class="fw-bold">xq-rows 多行选择控件</h1>
+      <p class="lead">一条数据字段装下整张表：页面上是「只读小表格 + 弹窗」，改的只有隐藏域里那份 JSON。</p>
+      <p class="text-muted mb-0">下方「部门负责人」一块的标记与后台 <code>/admin/dept/edit</code> 实页逐属性对齐（列宽、类名、原型字段顺序、隐藏域 <code>data-rows</code> 文案）。</p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+          <div class="card-body">
+            <h5 class="card-title">部门负责人</h5>
+            <p class="card-text text-muted">下拉列的显示文案取自弹窗原型的 <code>option</code>，不在候选里的历史值回落到隐藏域的 <code>uid_text</code>。</p>
+
+            <form id="dept-form" method="post">
+              <div class="mb-3">
+                <label class="form-label">部门名称</label>
+                <input type="text" id="name" name="name" class="form-control" value="新部门" required="required" />
+              </div>
+
+              <div class="form-group row align-items-start px-3">
+                <label class="col-12 col-md-2 col-form-label text-start text-md-end">负责人</label>
+                <div class="col-12 col-md-10 mt-2 mt-md-0">
+                  <div class="xq-rows">
+                    <table class="table table-bordered table-sm align-middle mb-2">
+                      <thead>
+                        <tr>
+                          <th field="uid" style="width:39%">用户姓名</th>
+                          <th field="type" style="width:39%">类型</th>
+                          <th style="width:22%">操作</th>
+                        </tr>
+                      </thead>
+                      <tbody class="xq-rows-body"></tbody>
+                    </table>
+                    <button type="button" class="btn btn-outline-primary btn-sm xq-rows-add mb-2">添加负责人</button>
+                    <div class="xq-rows-proto d-none">
+                      <label class="form-label d-block">用户姓名 <span class="text-danger">*</span></label>
+                      <select id="leader-uid" name="uid" class="form-select mb-3" required="required" data-key="uid" disabled="disabled">
+                        <option value="58514b454a495f41444d494e">xqkeji.cn（xqkeji）</option>
+                        <option value="6af1a1ebe6763891d7019ed3">test1</option>
+                        <option value="6af1a1ebe6763891d7019ed4">王五（wangwu）</option>
+                      </select>
+                      <label class="form-label d-block">类型</label>
+                      <select id="leader-type" name="type" class="form-select mb-3" data-key="type" disabled="disabled">
+                        <option value="1">主负责人</option>
+                        <option value="2">副负责人</option>
+                      </select>
+                    </div>
+                    <input type="hidden" id="leader" name="leader"
+                      value='[{"uid":"58514b454a495f41444d494e","uid_text":"xqkeji.cn（xqkeji）","type":"1","type_text":"主负责人"},{"uid":"6af1a1ebe6763891d7019ed3","uid_text":"test1","type":"2","type_text":"副负责人"}]'
+                      data-rows='{"add":"添加负责人","edit":"编辑负责人","del":"删除","rowEdit":"编辑","op":"操作","none":"暂无负责人"}' />
+                  </div>
+                </div>
+              </div>
+
+              <input type="submit" id="submit" value="确定" class="btn btn-primary" />
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+          <div class="card-body">
+            <h5 class="card-title">项目成员</h5>
+            <p class="card-text text-muted">同一控件的第二处实例：文本框列 + 自定义文案 + 空数据态。首列同值再提交会覆盖原行而非追加。</p>
+
+            <div class="xq-rows">
+              <table class="table table-bordered table-sm align-middle mb-2">
+                <thead>
+                  <tr>
+                    <th field="name" style="width:39%">成员姓名</th>
+                    <th field="role" style="width:39%">角色</th>
+                    <th style="width:22%">操作</th>
+                  </tr>
+                </thead>
+                <tbody class="xq-rows-body"></tbody>
+              </table>
+              <button type="button" class="btn btn-outline-primary btn-sm xq-rows-add mb-2">添加成员</button>
+              <div class="xq-rows-proto d-none">
+                <label class="form-label d-block">成员姓名 <span class="text-danger">*</span></label>
+                <input type="text" id="staff-name" name="name" class="form-control mb-3" required="required" data-key="name" disabled="disabled" placeholder="请输入成员姓名" />
+                <label class="form-label d-block">角色</label>
+                <select id="staff-role" name="role" class="form-select mb-3" data-key="role" disabled="disabled">
+                  <option value="1">开发</option>
+                  <option value="2">设计</option>
+                  <option value="3">测试</option>
+                </select>
+              </div>
+              <input type="hidden" id="staff" name="staff" value=""
+                data-rows='{"add":"添加成员","edit":"编辑成员","del":"移除","rowEdit":"改","none":"暂无成员，点「添加成员」新增"}' />
+            </div>
+
+            <div class="alert alert-secondary small mt-3 mb-0">
+              弹窗里把首列「成员姓名」留空点确认不会新增；同名再提交则覆盖原行而不是追加一行。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card shadow-sm mt-4">
+      <div class="card-body">
+        <h5 class="card-title">隐藏域当前值</h5>
+        <p class="card-text text-muted">表单里唯一提交的数据。改行、删行只动这里，页面不产生 <code>leader[0][uid]</code> 这类散字段。</p>
+        <pre id="rows-json" class="bg-light border rounded p-3 mb-0 small">（尚未操作）</pre>
+      </div>
+    </div>
+
+    <div class="card shadow-sm mt-4">
+      <div class="card-body">
+        <h5 class="card-title">标记契约</h5>
+        <p class="card-text text-muted">脚本只认下面这几个挂载点，其余排版全交给 Bootstrap；控件本身不需要额外 CSS。</p>
+        <table class="table table-sm table-bordered align-middle">
+          <thead>
+            <tr><th style="width:34%">标记</th><th>作用</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>.xq-rows</code></td><td>容器（脚本挂载点），同页可有多个实例，互不干扰</td></tr>
+            <tr><td><code>thead th[field]</code></td><td>列顺序与数据键：<code>field</code> 即隐藏域 JSON 里的键，单元格标题取自这里</td></tr>
+            <tr><td><code>.xq-rows-body</code></td><td>由脚本按隐藏域渲染，服务端只出空 <code>&lt;tbody&gt;</code>；每行末尾自动追加「操作」列</td></tr>
+            <tr><td><code>.xq-rows-proto</code></td><td>弹窗字段原型，用 <code>d-none</code> 藏起来；其中 <code>disabled</code> 克隆进弹窗时剥掉，避免原型自身参与提交</td></tr>
+            <tr><td><code>[data-key]</code></td><td>原型内每个字段的键；<code>select</code> 的 <code>option</code> 同时充当「值 &rarr; 文案」字典</td></tr>
+            <tr><td><code>input[type=hidden]</code></td><td>唯一数据载体；<code>value</code> 是行数组 JSON，<code>data-rows</code> 是按钮与空态文案（<code>add/edit/rowEdit/del/none</code>）</td></tr>
+            <tr><td><code>.xq-rows-add</code></td><td>新增按钮，须在容器内</td></tr>
+          </tbody>
+        </table>
+        <div class="alert alert-warning">
+          <i class="bi bi-info-circle me-1"></i>
+          本组件走 <code>type="module"</code> 脚本，<code>file://</code> 下会被浏览器按 CORS 拦掉不执行；预览请起
+          <code>npm run dev</code> 后访问 <code>/pages/rows/index.html</code>。
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="/ts/rows-demo.ts"></script>
+
+<xq-include file="/partials/footer.html"></xq-include>

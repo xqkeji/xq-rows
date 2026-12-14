@@ -1,0 +1,68 @@
+{
+  "name": "xq-rows",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "多行选择控件：一条隐藏域装下整张表，页面上是只读小表格 + 弹窗编辑，不需要额外 CSS 框架",
+  "author": "xqkeji.cn",
+  "license": "AGPL-3.0-only OR LicenseRef-xqkeji-commercial",
+  "homepage": "https://xqkeji.cn/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xqkeji/xq-rows.git"
+  },
+  "keywords": [
+    "HTML5",
+    "JavaScript",
+    "TypeScript",
+    "BootStrap5",
+    "Rows",
+    "Form"
+  ],
+  "files": [
+    "dist"
+  ],
+  "main": "./dist/index.mjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./css/xq-rows.css": "./dist/css/xq-rows.css",
+    "./css/xq-rows.min.css": "./dist/css/xq-rows.min.css"
+  },
+  "scripts": {
+    "dev": "vite",
+    "html": "vite build",
+    "build": "npx unbuild && npm run convert && npm run min-js && npm run sass && npm run min-css && npx xq-banner",
+    "convert": "esbuild ./src/ts/index.ts --outfile=./dist/js/xq-rows.js --bundle",
+    "min-js": "uglifyjs ./dist/js/xq-rows.js -m -o ./dist/js/xq-rows.min.js",
+    "sass": "sass ./src/scss/xq-rows.scss ./dist/css/xq-rows.css",
+    "min-css": "cleancss -o ./dist/css/xq-rows.min.css ./dist/css/xq-rows.css",
+    "banner": "xq-banner html",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "bootstrap": "^5.3.3",
+    "bootstrap-icons": "^1.11.3",
+    "@highlightjs/cdn-assets": "^11.9.0",
+    "xq-util": "^1.0.4",
+    "xq-confirm": "^1.0.13"
+  },
+  "devDependencies": {
+    "vite": "^8.0.0",
+    "vite-plugin-xq-include": "^1.1.1",
+    "vite-plugin-xq-multi-input": "^1.1.0",
+    "xq-banner": "^1.0.10",
+    "typescript": "^5.9.2",
+    "sass": "^1.80.0",
+    "unbuild": "^1.1.1",
+    "esbuild": "^0.27.0",
+    "uglify-js": "^3.17.4",
+    "clean-css-cli": "^5.6.2"
+  }
+}
