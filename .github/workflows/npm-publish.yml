@@ -20,29 +20,9 @@ jobs:
         with:
           node-version: 24
           registry-url: 'https://registry.npmjs.org'
-      - run: npm install
+      - run: npm ci
       # dist/ 已 gitignore，发布产物必须在 CI 里现算，保证 npm 上的包和 tag 内容对得上
       - run: npm run build
       - run: npm publish --access public
-      # Composer 资源包 xqkeji/xq-res-rows 的 src/js 由这次构建的产物覆盖，避免两处手工同步漂移。
-      # 只推 commit、不打 tag：res 侧的版本发布（Packagist 认 tag）留给人工开闸。
-      - name: Sync dist/js to xq-res-rows
-        uses: actions/checkout@v4
-        with:
-          repository: xqkeji/xq-res-rows
-          token: ${{ secrets.RES_SYNC_PAT }}
-          path: .res-sync
-          # 浅克隆往外 push 有偶发失败，目标仓库只有 176 KB，全量拉
-          fetch-depth: 0
-      - name: Commit synced assets
-        env:
-          VER: ${{ github.ref_name }}
-        run: |
-          cd .res-sync
-          cp ../dist/js/xq-rows.js ../dist/js/xq-rows.min.js src/js/
-          if git diff --quiet -- src/js; then echo "产物无变化，跳过同步"; exit 0; fi
-          git config user.name "xq-rows CI"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/js
-          git commit -m "chore: sync xq-rows ${VER} 产物 [skip ci]"
-          git push origin HEAD:main
+      # 产物同步到 Composer 资源包 xqkeji/xq-res-rows 不在这里做：本机的 .githooks/pre-push
+      # 在推 v* 标签时顺带完成（用本机 git 凭据，避免往仓库塞跨仓 PAT），细节见 README「同步到 Composer 资源包」。

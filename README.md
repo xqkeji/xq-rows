@@ -150,7 +150,7 @@ npm run dev      # 访问 /pages/rows/index.html
 npm version 0.2.0 --no-git-tag-version   # 只改 package.json / package-lock.json，不打本地 tag
 git add -A && git commit -m "chore: release 0.2.0"
 git tag v0.2.0
-git push origin main && git push origin v0.2.0    # 推 tag 即触发 CI：npm install → npm run build → npm publish
+git push origin main && git push origin v0.2.0    # 推 tag 即触发 CI：npm ci → npm run build → npm publish
 ```
 
 - **`dist/` 不入库**（已 gitignore）：CI 在发布前重新 `npm run build`，npm 上的包与 tag 内容一一对应；本地要拿产物就跑 `npm run build`。
@@ -160,12 +160,33 @@ git push origin main && git push origin v0.2.0    # 推 tag 即触发 CI：npm i
 
 ### 同步到 Composer 资源包
 
-同一条 workflow 在 `npm publish` 之后会把 `dist/js/xq-rows.js`、`xq-rows.min.js` 覆盖到
-[`xqkeji/xq-res-rows`](https://github.com/xqkeji/xq-res-rows) 的 `src/js/` 并推到它的 `main`，
-这样 Composer 包（供 PHP 站点引的 `/asset/xq-rows/js/…`）不必再手工同步、也不会和 npm 产物漂移。
+推 `v*` 标签时，本机的 [`.githooks/pre-push`](file:///F:/docker/code/npm/xq-rows/.githooks/pre-push) 会顺手把 `dist/js/xq-rows.js`、
+`xq-rows.min.js` 覆盖到 [`xqkeji/xq-res-rows`](https://github.com/xqkeji/xq-res-rows) 的 `src/js/`，提交并推到它的 `main`，
+这样 Composer 包（PHP 站点引的 `/asset/xq-rows/js/…`）不再需要手工同步。
 
-- 前置：在**本仓库**的 Actions secrets 里建 `RES_SYNC_PAT` —— 一个只授 `xqkeji/xq-res-rows` 仓库 `Contents: Read and write` 的 fine-grained PAT。
-  workflow 自带的 `GITHUB_TOKEN` 只对本仓库有效，推不动目标仓库。**没有这个 secret 就别推 tag**，同步步骤会失败。
-- **只推 commit、不打 tag**：res 侧的版本发布由人工 `git tag` 触发（Packagist 只认 tag 出新版；仓库上已挂 Packagist 的 push webhook，同步 commit 只会推动 `dev-main`）。
-- 产物与上一版一致时 `git diff --quiet` 直接跳过，不会留下空提交。
-- 顺序是 `npm publish` 在前：npm 没发成功就不该改别人的仓库；反过来若同步步骤红掉，npm 已发但 res 落后，这条 run 变红就是提示。
+放在本地钩子而不是 CI，是为了**不在任何仓库里存跨仓写权限的 token**：CI 的 `GITHUB_TOKEN` 推不动别的仓库，
+要走跨仓只能塞 PAT；本地钩子直接用你机器上已有的 git 凭据。
+
+```bash
+git config core.hooksPath .githooks     # 启用，只需一次（钩子不随 clone 走）
+git push origin v0.2.0                  # 推 v* 标签即触发同步
+```
+
+钩子的行为：
+
+- **只拦推标签**：`git push` 分支、普通提交不触发；删标签（`local_oid` 全 0）也跳过。git 没有 `pre-tag` 钩子，
+  而本地 `git tag` 不等于发布（你可能只打不推），所以拦的是 push。
+- **先构建再拷**：`dist/` 已 gitignore，本地那份可能是旧的，钩子跑一次 `npm run build`；构建失败就中止本次 push。
+- **只推 commit、不打标签**：Packagist 只认 tag 出新版，资源包的版本仍由你手工 `git tag` 开闸
+  （仓库上已挂 Packagist 的 `push` webhook，同步 commit 只会让 `dev-main` 前进）。
+- **有差异才提交**：`git diff --quiet` 判过再提交，产物没变就不留空提交。
+- **保护性中止**（都直接挡下这次 push，避免静默漂移）：找不到资源包目录、它的 `origin` 不是 `xq-res-rows`
+  （防推错仓库）、工作区有未提交改动或有未跟踪文件、有本地未推送的提交（免得把别人的 WIP 一起推上去）、
+  不在 `main` 分支或处于游离 HEAD、拷贝/提交/推送任一步失败。
+  干净与否按 `git diff --name-only HEAD` 的**内容**判定，不用 `git status`：`core.autocrlf=true` 下 `cp` 写进去的
+  LF 文件会让 `status` 长期虚报 `M`（`diff` 却判无差异），拿它当门会把之后每次推送都拦死。
+- 逃生阀：`XQ_SKIP_RES=1 git push --tags`（补打历史标签、离线时用）；目录不同时 `XQ_RES_ROWS_DIR=/绝对路径/xq-res-rows`。
+
+> **本机构建与 CI 构建可能不同源**：同一个 commit，本机 `npm run build` 的产物与 CI 那次的 tarball
+> `shasum` 曾实测不一致（`db26c2c5…` vs `0d311842…`），根因是 `npm install` 按 `^` 范围重新解析依赖。
+> 现在 workflow 已改用 `npm ci`，与本地 `package-lock.json` 同源，两侧产物才会逐字节一致。
