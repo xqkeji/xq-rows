@@ -33,6 +33,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "prepare": "git config --local core.hooksPath .githooks || exit 0",
     "html": "vite build",
     "build": "npx unbuild && npm run convert && npm run min-js && npx xq-banner",
     "convert": "esbuild ./src/ts/index.ts --outfile=./dist/js/xq-rows.js --bundle",

@@ -9,7 +9,8 @@
 #
 # 资源包只推 commit、**不打标签**：Packagist 认标签出新版，版本仍由人工开闸。
 #
-# 启用（一次）：git config core.hooksPath .githooks
+# 启用：npm install 时由 package.json 的 prepare 脚本自动挂上（不在 git 仓库里会跳过）；
+#       没生效就手工补一次 git config --local core.hooksPath .githooks
 # 临时跳过（补历史标签、离线、res 仓库正在改）：XQ_SKIP_RES=1 git push --tags
 # 换资源包位置：XQ_RES_ROWS_DIR=/绝对/路径/xq-res-rows
 # =============================================================================

@@ -167,9 +167,18 @@ git push origin main && git push origin v0.2.0    # 推 tag 即触发 CI：npm c
 放在本地钩子而不是 CI，是为了**不在任何仓库里存跨仓写权限的 token**：CI 的 `GITHUB_TOKEN` 推不动别的仓库，
 要走跨仓只能塞 PAT；本地钩子直接用你机器上已有的 git 凭据。
 
+钩子由 `package.json` 的 `prepare` 脚本自动挂上，`npm install` 就够（不在 git 仓库里时会静默跳过，不影响 CI）：
+
 ```bash
-git config core.hooksPath .githooks     # 启用，只需一次（钩子不随 clone 走）
+npm install                             # prepare → git config core.hooksPath .githooks，clone 后跑一次就有
 git push origin v0.2.0                  # 推 v* 标签即触发同步
+```
+
+万一钩子没生效（比如装依赖时不在仓库里、或 `npm install --ignore-scripts`），手工补一次即可：
+
+```bash
+git config --local core.hooksPath .githooks
+git config --local core.hooksPath       # 查当前是否已指向 .githooks
 ```
 
 钩子的行为：
