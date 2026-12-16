@@ -23,7 +23,7 @@
               <div class="form-group row align-items-start px-3">
                 <label class="col-12 col-md-2 col-form-label text-start text-md-end">负责人</label>
                 <div class="col-12 col-md-10 mt-2 mt-md-0">
-                  <div class="xq-rows">
+                  <div class="xq-rows xq-rows-sort">
                     <table class="table table-bordered table-sm align-middle mb-2">
                       <thead>
                         <tr>
@@ -125,6 +125,7 @@
             <tr><td><code>[data-key]</code></td><td>原型内每个字段的键；<code>select</code> 的 <code>option</code> 同时充当「值 &rarr; 文案」字典</td></tr>
             <tr><td><code>input[type=hidden]</code></td><td>唯一数据载体；<code>value</code> 是行数组 JSON，<code>data-rows</code> 是按钮与空态文案（<code>add/edit/rowEdit/del/none</code>）</td></tr>
             <tr><td><code>.xq-rows-add</code></td><td>新增按钮，须在容器内</td></tr>
+            <tr><td><code>.xq-rows-sort</code></td><td>可选：加在容器上才允许拖动排序。「操作」列行首出现 <code>&#8801;</code> 手柄，松手后新顺序只写回隐藏域，随表单一次提交，不发额外请求</td></tr>
           </tbody>
         </table>
         <div class="alert alert-warning">

@@ -1,4 +1,8 @@
 import xqConfirm from "xq-confirm"
+import sortable from "xq-html5sortable"
+
+// Bootstrap 5.3 没有 cursor 工具类，手柄手势只能内联，避免本包为一条样式产出 CSS 文件。
+const GRIP = '<span class="xq-rows-grip text-muted me-2" draggable="true" title="拖动排序" style="cursor:move">&#8801;</span>'
 
 interface RowItem {
     [key: string]: string
@@ -94,6 +98,10 @@ const readRows = (box: Element): RowItem[] => {
     }
 }
 
+const sortEnabled = (box: Element): boolean => {
+    return box.classList.contains('xq-rows-sort')
+}
+
 const drawRows = (box: Element): void => {
     const body = box.querySelector('.xq-rows-body')
     if (!body) {
@@ -103,15 +111,17 @@ const drawRows = (box: Element): void => {
     const dicts = dictsOf(box)
     const names = textsOf(box)
     const rows = readRows(box)
+    const grip = sortEnabled(box) ? GRIP : ''
     let html = ''
-    for (const row of rows) {
-        html += '<tr>'
+    for (let i = 0; i < rows.length; i++) {
+        const row = rows[i]
+        html += '<tr data-i="' + String(i) + '">'
         for (const field of fields) {
             const value = row[field] === undefined ? '' : String(row[field])
             const label = dicts[field] && dicts[field][value] ? dicts[field][value] : (row[field + '_text'] || value)
             html += '<td>' + escapeText(label) + '</td>'
         }
-        html += '<td><a href="javascript:;" class="xq-rows-edit me-2">' + escapeText(names.rowEdit) + '</a>'
+        html += '<td>' + grip + '<a href="javascript:;" class="xq-rows-edit me-2">' + escapeText(names.rowEdit) + '</a>'
         html += '<a href="javascript:;" class="xq-rows-del text-danger">' + escapeText(names.del) + '</a></td>'
         html += '</tr>'
     }
@@ -127,6 +137,52 @@ const writeRows = (box: Element, rows: RowItem[]): void => {
         input.value = rows.length ? JSON.stringify(rows) : ''
     }
     drawRows(box)
+}
+
+const onSortUpdate = (box: Element): void => {
+    const body = box.querySelector('.xq-rows-body')
+    if (!body) {
+        return
+    }
+    const rows = readRows(box)
+    const next: RowItem[] = []
+    const trs = body.querySelectorAll('tr[data-i]')
+    for (const tr of trs) {
+        const at = Number(tr.getAttribute('data-i'))
+        if (rows[at] !== undefined) {
+            next.push(rows[at])
+        }
+    }
+    // 行数对不上说明隐藏域在拖动之后又被改过，重绘回隐藏域的顺序，而不是把丢掉的行写回去
+    if (next.length !== rows.length) {
+        drawRows(box)
+        return
+    }
+    const input = inputOf(box)
+    if (input) {
+        input.value = next.length ? JSON.stringify(next) : ''
+    }
+    // 库已经把节点挪到位，这里只重编号；再走 drawRows 等于把刚拖完的行整体替换一遍
+    trs.forEach((tr: Element, i: number): void => {
+        tr.setAttribute('data-i', String(i))
+    })
+}
+
+const bindSort = (box: Element): void => {
+    const body = box.querySelector('.xq-rows-body')
+    if (!body) {
+        return
+    }
+    // 库把 dragover/dragenter 同时绑在初始化时的行和容器上；drawRows 重绘出的新行靠冒泡到容器仍被处理（实测），
+    // 而 dragstart/drop 本来就是容器级 + 拖动时按 items 现查节点，所以重绘后不需要重新初始化。
+    sortable(body, {
+        items: 'tr[data-i]',
+        handle: '.xq-rows-grip',
+        placeholder: '<tr><td class="table-light" colspan="' + String(fieldsOf(box).length + 1) + '">&nbsp;</td></tr>'
+    })
+    body.addEventListener('sortupdate', (): void => {
+        onSortUpdate(box)
+    })
 }
 
 const prototypeOf = (box: Element): string => {
@@ -260,6 +316,9 @@ const bindRows = (): void => {
     const boxes = document.querySelectorAll('.xq-rows')
     for (const box of boxes) {
         drawRows(box)
+        if (sortEnabled(box)) {
+            bindSort(box)
+        }
     }
 }
 

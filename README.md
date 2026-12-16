@@ -36,7 +36,7 @@ src/pages/contact/index.html   # 联系页（新增页面加子目录即可）
 src/pages/components/          # Bootstrap 5 组件陈列（新页面优先模仿这里的写法）
 src/partials/header.html       # 公共头部
 src/partials/footer.html       # 公共底部
-src/ts/xq-rows.ts              # 控件本体（无样式依赖，只 import xq-confirm）
+src/ts/xq-rows.ts              # 控件本体（无样式依赖，import xq-confirm + xq-html5sortable）
 src/ts/index.ts                # 库入口（导出 bindRows + 挂 window.xqRows 给 script 标签用法）
 src/ts/rows-demo.ts            # 演示页专用：把隐藏域 JSON 和提交内容显示出来
 src/ts/main.ts                 # 演示站入口（import bootstrap / bootstrap-icons 的 CSS、xq-util、bindRows、样式）
@@ -89,9 +89,13 @@ bindRows()
 
 | 产物 | 用途 |
 | --- | --- |
-| `dist/index.mjs` + `dist/index.d.ts` | 打包器 / TS 工程 `import { bindRows } from 'xq-rows'`；`xq-confirm` 保持 external，和宿主共用同一份 |
+| `dist/index.mjs` + `dist/index.d.ts` | 打包器 / TS 工程 `import { bindRows } from 'xq-rows'`；`xq-confirm`、`xq-html5sortable` 保持 external，和宿主共用同一份 |
 | `dist/index.cjs` | `require('xq-rows')` |
-| `dist/js/xq-rows.js` / `.min.js` | classic `<script>` 直接引入（已内联 `xq-util` + `xq-confirm`），挂全局 `window.xqRows`；宿主需自行准备 `window.bootstrap` |
+| `dist/js/xq-rows.js` / `.min.js` | classic `<script>` 直接引入（已内联 `xq-util` + `xq-confirm` + `xq-html5sortable`），挂全局 `window.xqRows`；宿主需自行准备 `window.bootstrap` |
+
+浏览器版的体积代价（实测 `npm run build` 产物）：`xq-rows.min.js` 从 6,902 字节（gzip 2,777）涨到 **23,734 字节（gzip 7,601）**，多出来的就是内联的拖动库。
+走打包器的工程吃 `dist/index.mjs`（7,820 字节），拖动库仍是 `import sortable from 'xq-html5sortable'` 的 external 引用，
+与宿主已有的 `xq-admin-page` 各自 `node_modules` 一份、不会被打进同一个 bundle 两遍。
 
 本包**不自带任何 CSS**：排版与隐藏全部复用 Bootstrap 已有类（原型靠标记里的 `d-none`），所以没有样式文件要引。
 
@@ -118,6 +122,7 @@ bindRows()
 | `.xq-rows-proto.d-none` | 弹窗字段原型；`d-none` **必带**（本包无自有样式，漏写就会把原型表单泼在页面上），克隆进弹窗时剥掉 `disabled`，避免原型自身参与提交 |
 | `[data-key]` | 原型内每个字段的键；`select` 的 `option` 同时充当「值 → 文案」字典 |
 | `input[type=hidden]` | 唯一数据载体，`value` 是行数组 JSON，`data-rows` 是文案 JSON |
+| `.xq-rows-sort` | 可选，加在容器上才允许拖动排序；不加则「操作」列没有手柄，行为与旧版一致 |
 
 `data-rows` 支持的键：`add` / `edit` / `rowEdit` / `del` / `none`，缺省用中文默认值
 （`添加` / `编辑` / `编辑` / `删除` / `暂无数据`）。表头的「操作」列由标记写死，脚本不读 `op`。
@@ -131,6 +136,14 @@ bindRows()
 - 行内容为空数组时隐藏域写回 `""`，不写 `"[]"`。
 - 所有写入 `tbody` 的文本经过 `& < > "` 转义。
 
+#### 拖动排序（可选）
+
+- 容器加 `.xq-rows-sort` 才启用；每个数据行带 `data-i="序号"`，空态行没有该属性，因此不参与排序（`items: 'tr[data-i]'`）。
+- 手柄是「操作」列行首的 `≡`（`draggable="true"` + 内联 `cursor:move`）。Bootstrap 5.3 没有 cursor 工具类，而本包不产出 CSS，所以这一条样式只能内联在生成的标记里。
+- 松手后只把新顺序写回隐藏域并重编 `data-i`，**不重新 `innerHTML`**，也不发任何请求：顺序随表单正常提交，服务端按数组下标取序即可。
+- 拖动库 `xq-html5sortable` 走的是原生 HTML5 拖放 API（源码内 `touchstart` / `touchmove` 零命中），所以**触屏不可用**，只在桌面浏览器有效。
+- 拖完若隐藏域内容与行对不上（中途被别处改过），重绘回隐藏域的顺序，不把丢掉的行写回去。
+
 ### 演示页
 
 ```bash
@@ -139,7 +152,7 @@ npm run dev      # 访问 /pages/rows/index.html
 
 > 本组件走 `type="module"` 脚本，`file://` 下会被浏览器按 CORS 拦掉不执行，预览必须起 dev server。
 
-演示页含两个实例：「部门负责人」（下拉列 + 预置 2 行数据）与「项目成员」（文本框列 + 自定义文案 + 空数据态），
+演示页含两个实例：「部门负责人」（下拉列 + 预置 2 行数据 + `.xq-rows-sort` 可拖动）与「项目成员」（文本框列 + 自定义文案 + 空数据态，不带拖动），
 下方 `#rows-json` 面板实时显示隐藏域内容和「点提交后服务端会收到的字段」。
 
 ## 发布
